@@ -129,7 +129,7 @@ Aplikasi `app_saweria.py` memiliki **2 Tab utama** untuk mengatur integrasi OBS 
 
 ### 🔗 Ambil Link Saweria & Pasang ke Browser Source OBS
 
-- **Pastikan Backend Lokal Berjalan:
+- **Pastikan Backend Lokal Berjalan:**
   Jalankan perintah berikut di terminal PC Anda sebelum memulai *live stream* (tunggu hingga muncul keterangan `Uvicorn running on http://0.0.0.0:8000`):
   ```bash
   python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
