@@ -151,28 +151,28 @@ Aplikasi `app_saweria.py` memiliki **2 Tab utama** untuk mengatur integrasi OBS 
   python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 Salin URL Overlay / Stream Key dari Saweria:
 
-Login ke akun Saweria Anda → buka menu Overlay → pilih Alert.
+- Login ke akun Saweria Anda → buka menu Overlay → pilih Alert.
 
-Salin URL Overlay (misal https://saweria.co/overlays/alert?streamKey=...) atau ambil kode streamKey-nya saja.
+- Salin URL Overlay (misal https://saweria.co/overlays/alert?streamKey=...) atau ambil kode streamKey-nya saja.
 
 Generate URL Filter di Streamlit:
 
-Buka aplikasi Streamlit (http://localhost:8501), lalu masuk ke Tab 1 (🔗 1. Link Saweria & Status Model).
+- Buka aplikasi Streamlit (http://localhost:8501), lalu masuk ke Tab 1 (🔗 Link Saweria & Status Model).
 
-Atur Threshold blokir (%) dan Warna teks pesan (hex) di panel sidebar sebelah kiri sesuai keinginan.
+- Atur Threshold blokir (%) dan Warna teks pesan (hex) di panel sidebar sebelah kiri sesuai keinginan.
 
-Tempelkan URL Overlay Saweria atau Stream Key ke kolom input, dan pastikan alamat backend terisi http://localhost:8000.
+- Tempelkan URL Overlay Saweria atau Stream Key ke kolom input, dan pastikan alamat backend terisi http://localhost:8000.
 
-Salin URL Browser Source OBS yang otomatis muncul di layar (format: http://localhost:8000/overlay?streamKey=...&threshold=0.5&color=1a1a1a).
+- Salin URL Browser Source OBS yang otomatis muncul di layar (format: http://localhost:8000/overlay?streamKey=...&threshold=0.5&color=1a1a1a).
 
-Masukkan Link ke Browser Source di OBS Studio:
+- Masukkan Link ke Browser Source di OBS Studio:
 
-Buka OBS Studio → lihat panel Sources di bagian bawah → klik ikon + → pilih Browser.
+- Buka OBS Studio → lihat panel Sources di bagian bawah → klik ikon + → pilih Browser.
 
-Beri nama sumber baru dan klik OK.
+- Beri nama sumber baru dan klik OK.
 
-Pada kolom Properties, tempelkan URL hasil generate dari Streamlit ke kolom URL.
+- Pada kolom Properties, tempelkan URL hasil generate dari Streamlit ke kolom URL.
 
-Atur Width dan Height yang dinginkan
+- Atur Width dan Height yang dinginkan
 
-(Opsional) Klik tombol Test Alert di dasbor Saweria untuk memastikan kotak notifikasi muncul di layar OBS dengan latar transparan dan pesan promosi judi otomatis terblokir menjadi "Pesan telah terblokir".
+- (Opsional) Klik tombol Test Alert di dasbor Saweria untuk memastikan kotak notifikasi muncul di layar OBS dengan latar transparan dan pesan promosi judi otomatis terblokir menjadi "Pesan telah terblokir".
