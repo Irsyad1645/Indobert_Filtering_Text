@@ -31,14 +31,17 @@ Struktur Label:
 # 📁 Struktur Direktori Proyek
 
 ### Indobert_Filtering_Text/
+```text
+Indobert_Filtering_Text/
 │
-├── app_saweria.py                   # Aplikasi utama Streamlit (Demo & Simulasi Saweria)
+├── app_saweria.py                   # Aplikasi utama Streamlit (Generator Link OBS & Simulasi Saweria)
 ├── backend/
-│   └── main.py                      # Server FastAPI & Overlay OBS WebSocket (Opsional untuk Live Stream)
+│   └── main.py                      # Server FastAPI & Overlay OBS WebSocket untuk Live Stream
 ├── Filtering_Text_INDOBERT.ipynb    # Notebook Training & Evaluasi Model (Framework CRISP-DM)
 ├── requirements.txt                 # Daftar dependensi Python
 ├── .gitignore                       # Mengabaikan file sementara & environment Python
 └── README.md                        # Dokumentasi proyek
+```
 
 
 Catatan Model: Artefak bobot model hasil fine-tuning (config.json, model.safetensors, tokenizer.json, tokenizer_config.json, dan vocab.txt) di-hosting secara publik di Hugging Face Hub: Svenxyy/Indobert-judol-filter.
