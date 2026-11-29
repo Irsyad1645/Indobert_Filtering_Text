@@ -1,4 +1,5 @@
 import re
+import urllib.parse
 import torch
 import numpy as np
 import pandas as pd
@@ -162,30 +163,56 @@ with st.sidebar:
     st.markdown("<br>", unsafe_allow_html=True)
 
     st.success(f"🟢 Model Aktif ({str(device).upper()})")
+
+    st.markdown("### 🔗 Integrasi OBS & Saweria")
+    stream_key = st.text_input(
+        "Stream Key Saweria",
+        type="password",
+        placeholder="Masukkan Stream Key dari Saweria...",
+        help="Ambil dari Saweria -> Overlay -> Alert -> salin bagian streamKey di URL overlay"
+    )
+    backend_url = st.text_input(
+        "Alamat Server Backend (OBS)",
+        value="http://localhost:8000",
+        help="Alamat server FastAPI lokal (backend/main.py) yang terhubung ke OBS"
+    ).rstrip("/")
+
     threshold = st.slider(
         "Threshold blokir (%)",
         min_value=1, max_value=99, value=50, step=1,
         help="Pesan dengan skor promosi judi di atas nilai ini akan diblokir"
     )
     txt_color = st.text_input(
-        "Warna teks preview (hex, tanpa #)",
+        "Warna teks pesan (hex, tanpa #)",
         value="1a1a1a",
-        help="Warna teks pesan pada simulasi alert Saweria"
+        help="Warna teks pesan pada alert Saweria & OBS"
     ).lstrip("#")
     clean_color = re.sub(r"[^0-9a-fA-F]", "", txt_color) or "1a1a1a"
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    if stream_key.strip():
+        params = urllib.parse.urlencode({
+            "streamKey": stream_key.strip(),
+            "threshold": round(threshold / 100, 2),
+            "color": clean_color
+        })
+        obs_overlay_url = f"{backend_url}/overlay?{params}"
+        st.markdown("**📋 URL Browser Source OBS:**")
+        st.code(obs_overlay_url, language="text")
+        st.caption("Tempel URL di atas ke Browser Source OBS Studio (pastikan `backend/main.py` sedang berjalan).")
+    else:
+        st.info("Masukkan **Stream Key Saweria** untuk membuat URL Browser Source OBS.")
+
+    st.markdown("---")
     st.write("**Keterangan Label:**")
     st.write("`0` = Aman (Tampil)")
     st.write("`1` = Promosi Judi (Diblokir)")
-    st.markdown("<br>", unsafe_allow_html=True)
     st.write(f"**Model:** `{MODEL_ID}`")
 
 
 # Header
 st.markdown('<div class="main-title">🛡️ Saweria Filter Donasi Dengan IndoBERT</div>', unsafe_allow_html=True)
 st.markdown(
-    f'<div class="sub-text">Uji dan simulasikan penyaringan pesan donasi Saweria secara langsung (Threshold blokir: <b>{threshold}%</b>).</div>',
+    f'<div class="sub-text">Konfigurasi link overlay OBS Saweria & uji penyaringan pesan donasi secara langsung (Threshold blokir: <b>{threshold}%</b>).</div>',
     unsafe_allow_html=True
 )
 
@@ -273,25 +300,4 @@ with col2:
             unsafe_allow_html=True
         )
         st.progress(float(hasil["non_promosi_score"]))
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown(
-            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Promosi Judi</div>'
-            f'<div style="font-size:26px;font-weight:800;color:#fca5a5 !important;">{hasil["promosi_score"]*100:.1f}%</div>',
-            unsafe_allow_html=True
-        )
-        st.progress(float(hasil["promosi_score"]))
-
-        chart_df = pd.DataFrame({
-            "Label": ["Non-Promosi", "Promosi Judi"],
-            "Skor": [hasil["non_promosi_score"], hasil["promosi_score"]]
-        })
-        st.bar_chart(chart_df.set_index("Label"))
-
-    elif uji_btn:
-        st.warning("Ketik pesan dulu sebelum dicek.")
-    else:
-        st.markdown("""
-<div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center;">
-<div style="font-size:32px;margin-bottom:8px;">🔍</div>
-<div style="font-size:13px;color:#64748b !important;">Hasil prediksi dan preview alert Saweria muncul di sini</div>
-</div>""", unsafe_allow_html=True)
+        st.markdown("<br>", unsafe_allow_
