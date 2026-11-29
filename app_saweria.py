@@ -300,4 +300,25 @@ with col2:
             unsafe_allow_html=True
         )
         st.progress(float(hasil["non_promosi_score"]))
-        st.markdown("<br>", unsafe_allow_
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Promosi Judi</div>'
+            f'<div style="font-size:26px;font-weight:800;color:#fca5a5 !important;">{hasil["promosi_score"]*100:.1f}%</div>',
+            unsafe_allow_html=True
+        )
+        st.progress(float(hasil["promosi_score"]))
+
+        chart_df = pd.DataFrame({
+            "Label": ["Non-Promosi", "Promosi Judi"],
+            "Skor": [hasil["non_promosi_score"], hasil["promosi_score"]]
+        })
+        st.bar_chart(chart_df.set_index("Label"))
+
+    elif uji_btn:
+        st.warning("Ketik pesan dulu sebelum dicek.")
+    else:
+        st.markdown("""
+<div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center;">
+<div style="font-size:32px;margin-bottom:8px;">🔍</div>
+<div style="font-size:13px;color:#64748b !important;">Hasil prediksi dan preview alert Saweria muncul di sini</div>
+</div>""", unsafe_allow_html=True)
