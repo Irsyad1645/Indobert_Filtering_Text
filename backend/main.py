@@ -1,4 +1,3 @@
-import os
 import re
 import json
 import torch
@@ -17,13 +16,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BASE_DIR   = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOCAL_PATH = os.path.join(BASE_DIR, "model")
-MODEL_SRC  = LOCAL_PATH if os.path.exists(LOCAL_PATH) else "Svenxyy/Indobert-judol-filter"
+MODEL_ID = "Svenxyy/Indobert-judol-filter"
 
 device    = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-tokenizer = AutoTokenizer.from_pretrained(MODEL_SRC)
-model_nlp = AutoModelForSequenceClassification.from_pretrained(MODEL_SRC)
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+model_nlp = AutoModelForSequenceClassification.from_pretrained(MODEL_ID)
 model_nlp.to(device)
 model_nlp.eval()
 
