@@ -82,62 +82,44 @@ streamlit>=1.32.0
 fastapi>=0.110.0
 uvicorn>=0.29.0
 
-
-4. Jalankan Aplikasi
-
-Opsi A — Aplikasi Simulasi Web (Streamlit)
-
-streamlit run app_saweria.py
-
-
-Aplikasi akan otomatis memuat model dari Hugging Face Hub dan dapat diakses di browser melalui http://localhost:8501.
-
-Opsi B — Overlay Live Stream OBS (Backend FastAPI + WebSocket Saweria)
-
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
-
-
-Tambahkan Browser Source baru di OBS Studio dan masukkan URL berikut (ganti STREAM_KEY_ANDA dengan Stream Key Saweria Anda):
-
-http://localhost:8000/overlay?streamKey=STREAM_KEY_ANDA&threshold=0.5&color=1a1a1a
-
+4. Jalankan bisa melalui streamlit local maupun mengakses online (namun backend tetap harus dijalankan)
 
 # ☁️ Tutorial Deployment di Streamlit Community Cloud
-Untuk menjalankan antarmuka demo Streamlit (app_saweria.py) secara publik tanpa membebani perangkat lokal:
+Untuk menjalankan UI Streamlit (app_saweria.py) secara publik tanpa membebani perangkat lokal:
 
-Siapkan Repositori GitHub: Pastikan repositori Anda memuat file app_saweria.py dan requirements.txt di direktori utama (root).
+- Siapkan Repositori GitHub: Pastikan repositori Anda memuat file app_saweria.py dan requirements.txt di direktori utama (root).
 
-Masuk ke Streamlit Community Cloud: Buka share.streamlit.io dan login menggunakan akun GitHub Anda.
+- Masuk ke Streamlit Community Cloud: Buka share.streamlit.io dan login menggunakan akun GitHub Anda.
 
-Buat Aplikasi Baru: Klik tombol New app di pojok kanan atas dasbor.
+- Buat Aplikasi Baru: Klik tombol New app di pojok kanan atas dasbor.
 
-Konfigurasi Pengaturan Deployment:
+- Konfigurasi Pengaturan Deployment:
 
-Repository: Pilih Irsyad1645/Indobert_Filtering_Text
+- Repository: Pilih Irsyad1645/Indobert_Filtering_Text
 
-Branch: Pilih main
+- Branch: Pilih main
 
-Main file path: Ketikkan app_saweria.py
+- Main file path: Ketikkan app_saweria.py
 
-(Opsional) App URL: Sesuaikan nama subdomain aplikasi Anda jika diinginkan.
+- (Opsional) App URL: Sesuaikan nama subdomain aplikasi Anda jika diinginkan.
 
-Proses Build & Jalankan: Klik tombol Deploy! dan tunggu beberapa menit hingga proses instalasi dependensi dari requirements.txt serta pengunduhan bobot model dari Hugging Face (Svenxyy/Indobert-judol-filter) selesai.
+- Proses Build & Jalankan: Klik tombol Deploy! dan tunggu beberapa menit hingga proses instalasi dependensi dari requirements.txt serta pengunduhan bobot model dari Hugging Face (Svenxyy/Indobert-judol-filter) selesai.
 
 # 🔄 Metodologi Pengembangan (CRISP-DM)
 
 Proses pelatihan model pada Filtering_Text_INDOBERT.ipynb mengikuti standar CRISP-DM:
 
-Business Understanding: Mendefinisikan klasifikasi biner pesan donasi (0: Non-Promosi / Aman, 1: Promosi Judi Online).
+- Business Understanding: Mendefinisikan klasifikasi biner pesan donasi (0: Non-Promosi / Aman, 1: Promosi Judi Online).
 
-Data Understanding: Eksplorasi dataset dari Kaggle (kyyyy8/dataset-komentar-judi-online-di-youtube), identifikasi missing values, duplikasi, serta pola penyamaran teks Unicode.
+- Data Understanding: Eksplorasi dataset dari Kaggle (kyyyy8/dataset-komentar-judi-online-di-youtube), identifikasi missing values, duplikasi, serta pola penyamaran teks Unicode.
 
-Data Preparation: Pembersihan data, normalisasi tanda baca & huruf kecil (normalize_text), stratified split 80:20, dan tokenisasi dengan max_length=128.
+- Data Preparation: Pembersihan data, normalisasi tanda baca & huruf kecil (normalize_text), stratified split 80:20, dan tokenisasi dengan max_length=128.
 
-Modeling: Fine-tuning arsitektur indobenchmark/indobert-large-p1 selama 3 epoch (learning_rate=2e-5, batch_size=8).
+- Modeling: Fine-tuning arsitektur indobenchmark/indobert-large-p1 selama 3 epoch (learning_rate=2e-5, batch_size=8).
 
-Evaluation: Pengujian performa menggunakan Classification Report (Precision, Recall, F1-Score), Confusion Matrix, serta pengecekan selisih akurasi train-test (overfitting gap $< 0.05$).
+- Evaluation: Pengujian performa menggunakan Classification Report (Precision, Recall, F1-Score), Confusion Matrix, serta pengecekan selisih akurasi train-test (overfitting gap $< 0.05$).
 
-Deployment: Publikasi bobot model ke Hugging Face Hub (Svenxyy/Indobert-judol-filter) dan integrasi ke antarmuka Streamlit (app_saweria.py) serta endpoint overlay OBS (backend/main.py).
+- Deployment: Publikasi bobot model ke Hugging Face Hub (Svenxyy/Indobert-judol-filter) dan integrasi ke antarmuka Streamlit (app_saweria.py) serta endpoint overlay OBS (backend/main.py).
 
 ## 🎮 Cara Penggunaan di Streamlit hingga Memasang Link ke Browser OBS
 
