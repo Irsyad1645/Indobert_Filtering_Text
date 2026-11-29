@@ -2,7 +2,7 @@
 
 Sistem moderasi pesan donasi otomatis berbasis IndoBERT-Large (indobenchmark/indobert-large-p1) untuk mendeteksi dan memblokir spam atau promosi judi online secara otomatis dengan simulasi tampilan alert Saweria.
 
-📌 Fitur Utama
+ # 📌 Fitur Utama
 
 Deteksi Kontekstual Berbasis IndoBERT-Large: Mampu mengenali pola kalimat promosi judi online, termasuk trik penyamaran kata menggunakan karakter Unicode/matematika (contoh: 𝗕𝗔𝗥𝗗𝗜𝟰𝗗, ＰＵＬＡ𝙪777) dan emoji.
 
@@ -12,7 +12,7 @@ Simulasi & Preview Alert Saweria: Menguji pesan donasi dengan pengaturan nama do
 
 Arsitektur Ringan (Standalone Streamlit): Seluruh pemrosesan berjalan langsung di dalam app_saweria.py menggunakan @st.cache_resource tanpa memerlukan backend server terpisah.
 
-📊 Sumber Dataset
+ # 📊 Sumber Dataset
 
 Dataset yang digunakan dalam pelatihan (fine-tuning) model diperoleh dari repositori publik Kaggle:
 
@@ -30,7 +30,7 @@ Berisi kumpulan teks komentar berbahasa Indonesia yang telah dilabeli secara bin
 
 1 — Promosi Judi Online (pesan mengandung ajakan, tautan, atau kata kunci promosi situs judi/slot)
 
-📁 Struktur Direktori Proyek
+# 📁 Struktur Direktori Proyek
 
 Indobert_Filtering_Text/
 │
@@ -43,7 +43,7 @@ Indobert_Filtering_Text/
 
 Catatan Model: Artefak bobot model hasil fine-tuning (config.json, model.safetensors, tokenizer.json, tokenizer_config.json, dan vocab.txt) di-hosting secara publik di Hugging Face Hub: Svenxyy/Indobert-judol-filter.
 
-⚙️ Panduan Instalasi & Menjalankan Secara Lokal
+# ⚙️ Panduan Instalasi & Menjalankan Secara Lokal
 
 1. Clone Repositori
 
@@ -55,10 +55,10 @@ cd Indobert_Filtering_Text
 
 python -m venv venv
 
-# Windows:
+Windows:
 venv\Scripts\activate
 
-# Linux / macOS:
+Linux / macOS:
 source venv/bin/activate
 
 
@@ -84,7 +84,7 @@ streamlit run app_saweria.py
 
 Aplikasi akan otomatis mengunduh model dari Hugging Face pada saat pertama kali dijalankan dan dapat diakses melalui browser di http://localhost:8501.
 
-☁️ Tutorial Deployment di Streamlit Community Cloud
+# ☁️ Tutorial Deployment di Streamlit Community Cloud
 
 Jika Anda ingin menjalankan aplikasi ini secara online tanpa membebani perangkat lokal, ikuti langkah-langkah deployment berikut:
 
@@ -116,7 +116,7 @@ Klik tombol Deploy!.
 
 Tunggu beberapa menit hingga Streamlit selesai menginstal dependensi dari requirements.txt dan mengunduh bobot model dari Hugging Face (Svenxyy/Indobert-judol-filter). Setelah selesai, aplikasi web siap digunakan secara publik.
 
-🔄 Metodologi Pengembangan (CRISP-DM)
+# 🔄 Metodologi Pengembangan (CRISP-DM)
 
 Proses pelatihan model pada Filtering_Text_INDOBERT.ipynb mengikuti standar CRISP-DM:
 
