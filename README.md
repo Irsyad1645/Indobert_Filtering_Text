@@ -30,7 +30,7 @@ Struktur Label:
 
 # 📁 Struktur Direktori Proyek
 
-Indobert_Filtering_Text/
+### Indobert_Filtering_Text/
 │
 ├── app_saweria.py                   # Aplikasi utama Streamlit (Demo & Simulasi Saweria)
 ├── backend/
