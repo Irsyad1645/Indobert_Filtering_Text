@@ -75,14 +75,14 @@ Linux / macOS:
 
 ### Isi requirements.txt:
 
-torch>=2.0.0
-transformers>=4.40.0
-accelerate>=0.26.0
-numpy>=1.24.0
-pandas>=2.0.0
-streamlit>=1.32.0
-fastapi>=0.110.0
-uvicorn>=0.29.0
+- torch>=2.0.0
+- transformers>=4.40.0
+- accelerate>=0.26.0
+- numpy>=1.24.0
+- pandas>=2.0.0
+- streamlit>=1.32.0
+- fastapi>=0.110.0
+- uvicorn>=0.29.0
 
 4. Jalankan bisa melalui streamlit local maupun mengakses online (namun backend tetap harus dijalankan)
 
