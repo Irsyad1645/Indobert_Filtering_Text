@@ -49,31 +49,31 @@ Catatan Model: Artefak bobot model hasil fine-tuning (config.json, model.safeten
 
 1. Clone Repositori
 
-git clone https://github.com/Irsyad1645/Indobert_Filtering_Text.git
-cd Indobert_Filtering_Text
+``` git clone https://github.com/Irsyad1645/Indobert_Filtering_Text.git ```
+``` cd Indobert_Filtering_Text ```
 
 
 2. Buat & Aktifkan Virtual Environment
 
-python -m venv venv
+```python -m venv venv ```
 
 
 Windows:
 
-.\venv\Scripts\activate
+```.\venv\Scripts\activate```
 
 
 Linux / macOS:
 
-source venv/bin/activate
+```source venv/bin/activate```
 
 
 3. Install Dependensi Python
 
-pip install -r requirements.txt
+```pip install -r requirements.txt```
 
 
-Isi requirements.txt:
+### Isi requirements.txt:
 
 torch>=2.0.0
 transformers>=4.40.0
