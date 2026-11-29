@@ -85,4 +85,213 @@ h1,h2,h3,h4,h5,h6,p,label,div,span{ color: #e2e8f0 !important; }
     font-size: 16px !important;
     font-weight: 700 !important;
     line-height: 1.5 !important;
-    word-break: break-word !
+    word-break: break-word !important;
+}
+.block-container { padding-top: 1.5rem !important; }
+</style>
+""", unsafe_allow_html=True)
+
+if "test_pesan" not in st.session_state:
+    st.session_state["test_pesan"] = ""
+
+MODEL_ID = "Svenxyy/Indobert-judol-filter"
+device   = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+@st.cache_resource(show_spinner="Memuat model IndoBERT dari Hugging Face...")
+def load_model(model_id: str):
+    tok = AutoTokenizer.from_pretrained(model_id)
+    mdl = AutoModelForSequenceClassification.from_pretrained(
+        model_id,
+        low_cpu_mem_usage=True
+    )
+    mdl.to(device)
+    mdl.eval()
+    return tok, mdl
+
+
+tokenizer, nlp_model = load_model(MODEL_ID)
+
+
+def normalize_text(text: str) -> str:
+    text = str(text).lower().strip()
+    text = re.sub(r'!+', '!', text)
+    text = re.sub(r'\?+', '?', text)
+    text = re.sub(r'\.+', '.', text)
+    text = re.sub(r'\s+', ' ', text)
+    return text
+
+
+def predict_with_score(text: str, threshold: float = 0.5) -> dict:
+    clean_text = normalize_text(text)
+    if not clean_text:
+        return {
+            "label": 0,
+            "non_promosi_score": 1.0,
+            "promosi_score": 0.0
+        }
+
+    inputs = tokenizer(
+        clean_text,
+        return_tensors="pt",
+        truncation=True,
+        padding=True,
+        max_length=128
+    )
+    inputs = {k: v.to(device) for k, v in inputs.items()}
+
+    with torch.no_grad():
+        outputs = nlp_model(**inputs)
+
+    probs = torch.softmax(outputs.logits, dim=1).cpu().numpy()[0]
+    non_promosi_score = float(probs[0])
+    promosi_score     = float(probs[1])
+    is_judi           = promosi_score >= threshold
+
+    return {
+        "label": 1 if is_judi else 0,
+        "non_promosi_score": non_promosi_score,
+        "promosi_score": promosi_score
+    }
+
+
+# Sidebar
+with st.sidebar:
+    st.markdown('<div class="sidebar-title">🛡️ Saweria Filter</div>', unsafe_allow_html=True)
+    st.write("Filter pesan donasi promosi judi otomatis berbasis IndoBERT.")
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    st.success(f"🟢 Model Aktif ({str(device).upper()})")
+    threshold = st.slider(
+        "Threshold blokir (%)",
+        min_value=1, max_value=99, value=50, step=1,
+        help="Pesan dengan skor promosi judi di atas nilai ini akan diblokir"
+    )
+    txt_color = st.text_input(
+        "Warna teks preview (hex, tanpa #)",
+        value="1a1a1a",
+        help="Warna teks pesan pada simulasi alert Saweria"
+    ).lstrip("#")
+    clean_color = re.sub(r"[^0-9a-fA-F]", "", txt_color) or "1a1a1a"
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.write("**Keterangan Label:**")
+    st.write("`0` = Aman (Tampil)")
+    st.write("`1` = Promosi Judi (Diblokir)")
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.write(f"**Model:** `{MODEL_ID}`")
+
+
+# Header
+st.markdown('<div class="main-title">🛡️ Saweria Filter Donasi Dengan IndoBERT</div>', unsafe_allow_html=True)
+st.markdown(
+    f'<div class="sub-text">Uji dan simulasikan penyaringan pesan donasi Saweria secara langsung (Threshold blokir: <b>{threshold}%</b>).</div>',
+    unsafe_allow_html=True
+)
+
+col1, col2 = st.columns([2, 1], gap="large")
+
+with col1:
+    col_d1, col_d2 = st.columns(2)
+    with col_d1:
+        donator_name = st.text_input("Nama Donatur (Simulasi)", value="Budi")
+    with col_d2:
+        donation_amount = st.number_input("Nominal Donasi (Rp)", min_value=1000, value=10000, step=1000)
+
+    test_input = st.text_area(
+        "Ketik pesan donasi:",
+        height=150,
+        placeholder="Contoh: Halo kak, semangat terus streamnya!",
+        key="test_pesan"
+    )
+    uji_btn = st.button("🔍 Cek & Simulasikan Pesan", key="btn_uji")
+
+    contoh_aman = [
+        "Semangat terus kak, kontennya seru banget!",
+        "Makasih udah bikin hari-hari lebih ceria 😊",
+        "Keep it up! Ditunggu stream berikutnya ya."
+    ]
+    contoh_judol = [
+        "Daftar slot777 bonus 100% gacor dijamin cuan!",
+        "Main togel online terpercaya, link di bio menang terus!",
+        "Situs judi terbaik, withdraw cepat, daftar sekarang!"
+    ]
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("**Contoh cepat:**")
+    col_c1, col_c2 = st.columns(2)
+
+    with col_c1:
+        st.markdown('<span class="badge-safe">✅ Pesan Aman</span>', unsafe_allow_html=True)
+        for idx, c in enumerate(contoh_aman):
+            if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"aman_{idx}"):
+                st.session_state["test_pesan"] = c
+                st.rerun()
+
+    with col_c2:
+        st.markdown('<span class="badge-block">🚫 Pesan Judol</span>', unsafe_allow_html=True)
+        for idx, c in enumerate(contoh_judol):
+            if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"judol_{idx}"):
+                st.session_state["test_pesan"] = c
+                st.rerun()
+
+with col2:
+    if uji_btn and test_input.strip():
+        hasil = predict_with_score(test_input, threshold / 100)
+        formatted_rp = f"Rp{int(donation_amount):,}".replace(",", ".")
+        nama_tampil = donator_name.strip() or "Anonim"
+
+        if hasil["label"] == 1:
+            st.markdown("""
+<div style="background:#7f1d1d;border:1px solid #ef4444;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;">
+<div style="font-size:40px;margin-bottom:8px;">🚫</div>
+<div style="font-size:18px;font-weight:800;color:#fca5a5 !important;">DIBLOKIR</div>
+<div style="font-size:13px;color:#fca5a5 !important;margin-top:4px;">Terdeteksi promosi judi</div>
+</div>""", unsafe_allow_html=True)
+            pesan_tampil = "Pesan telah terblokir"
+        else:
+            st.markdown("""
+<div style="background:#14532d;border:1px solid #22c55e;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;">
+<div style="font-size:40px;margin-bottom:8px;">✅</div>
+<div style="font-size:18px;font-weight:800;color:#86efac !important;">AMAN</div>
+<div style="font-size:13px;color:#86efac !important;margin-top:4px;">Lolos filter moderasi</div>
+</div>""", unsafe_allow_html=True)
+            pesan_tampil = test_input
+
+        st.markdown("**Preview Tampilan Alert Saweria:**")
+        st.markdown(f"""
+<div class="saweria-preview">
+    <div class="saweria-header">{nama_tampil} baru saja memberikan {formatted_rp}</div>
+    <div class="saweria-msg" style="color: #{clean_color} !important;">{pesan_tampil}</div>
+</div>
+""", unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Non-Promosi</div>'
+            f'<div style="font-size:26px;font-weight:800;color:#86efac !important;">{hasil["non_promosi_score"]*100:.1f}%</div>',
+            unsafe_allow_html=True
+        )
+        st.progress(float(hasil["non_promosi_score"]))
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Promosi Judi</div>'
+            f'<div style="font-size:26px;font-weight:800;color:#fca5a5 !important;">{hasil["promosi_score"]*100:.1f}%</div>',
+            unsafe_allow_html=True
+        )
+        st.progress(float(hasil["promosi_score"]))
+
+        chart_df = pd.DataFrame({
+            "Label": ["Non-Promosi", "Promosi Judi"],
+            "Skor": [hasil["non_promosi_score"], hasil["promosi_score"]]
+        })
+        st.bar_chart(chart_df.set_index("Label"))
+
+    elif uji_btn:
+        st.warning("Ketik pesan dulu sebelum dicek.")
+    else:
+        st.markdown("""
+<div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center;">
+<div style="font-size:32px;margin-bottom:8px;">🔍</div>
+<div style="font-size:13px;color:#64748b !important;">Hasil prediksi dan preview alert Saweria muncul di sini</div>
+</div>""", unsafe_allow_html=True)
