@@ -141,7 +141,7 @@ Salin URL Overlay / Stream Key dari Saweria:
 
 Generate URL Filter di Streamlit:
 
-- Buka aplikasi Streamlit (http://localhost:8501), lalu masuk ke Tab 1 (🔗 Link Saweria & Status Model).
+- Buka Streamlit, lalu masuk ke Tab 1 (🔗 Link Saweria & Status Model).
 
 - Atur Threshold blokir (%) dan Warna teks pesan (hex) di panel sidebar sebelah kiri sesuai keinginan.
 
