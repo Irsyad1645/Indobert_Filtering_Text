@@ -1,10 +1,13 @@
-import streamlit as st
+import os
+import re
+import torch
+import numpy as np
 import pandas as pd
-import httpx
-from urllib.parse import urlencode
+import streamlit as st
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 st.set_page_config(
-    page_title="Saweria Filter OBS",
+    page_title="Saweria Filter IndoBERT",
     page_icon="🛡️",
     layout="wide"
 )
@@ -63,303 +66,241 @@ h1,h2,h3,h4,h5,h6,p,label,div,span{ color: #e2e8f0 !important; }
     background: #16a34a !important;
 }
 
-.link-card {
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 14px;
-}
-.link-label {
-    font-size: 11px !important;
-    color: #64748b !important;
-    font-weight: 700 !important;
-    letter-spacing: .08em !important;
-    margin-bottom: 6px !important;
-    text-transform: uppercase;
-}
-.link-value {
-    font-size: 13px !important;
-    color: #7dd3fc !important;
-    font-family: monospace !important;
-    word-break: break-all !important;
-    line-height: 1.7 !important;
-}
 .badge-safe  { background:#14532d; color:#86efac !important; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:700; }
 .badge-block { background:#7f1d1d; color:#fca5a5 !important; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:700; }
-.info-box {
-    background: #1e293b;
-    border-left: 3px solid #22c55e;
-    border-radius: 0 8px 8px 0;
-    padding: 12px 16px;
-    margin-top: 10px;
-    font-size: 13px;
-    color: #94a3b8 !important;
-    line-height: 1.7;
+
+.saweria-preview {
+    background: #f5a623;
+    border-radius: 10px;
+    padding: 18px 22px;
+    border: 3px solid #e08c00;
+    margin-top: 12px;
 }
-.step-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 12px;
+.saweria-header {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #1a1a1a !important;
+    margin-bottom: 6px !important;
 }
-.step-num {
-    min-width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #22c55e;
-    color: #052e16 !important;
-    font-weight: 800;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.saweria-msg {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    word-break: break-word !important;
 }
 .block-container { padding-top: 1.5rem !important; }
 </style>
 """, unsafe_allow_html=True)
 
-# Inisialisasi state input pesan
 if "test_pesan" not in st.session_state:
     st.session_state["test_pesan"] = ""
 
+# Deteksi otomatis lokasi folder 'model'
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PARENT_DIR  = os.path.dirname(CURRENT_DIR)
 
-def check_backend_health(base_url: str) -> dict | None:
-    try:
-        res = httpx.get(f"{base_url.rstrip('/')}/health", timeout=2.0)
-        if res.status_code == 200:
-            return res.json()
-    except Exception:
-        pass
-    return None
+if os.path.exists(os.path.join(CURRENT_DIR, "model")):
+    MODEL_PATH = os.path.join(CURRENT_DIR, "model")
+elif os.path.exists(os.path.join(PARENT_DIR, "model")):
+    MODEL_PATH = os.path.join(PARENT_DIR, "model")
+else:
+    st.error(f"Folder 'model' tidak ditemukan di `{CURRENT_DIR}` maupun `{PARENT_DIR}`.")
+    st.stop()
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def predict_via_api(base_url: str, text: str, threshold: float = 0.5) -> dict:
-    res = httpx.post(
-        f"{base_url.rstrip('/')}/predict",
-        json={"text": text, "threshold": threshold},
-        timeout=10.0
+@st.cache_resource
+def load_model(model_dir: str):
+    tok = AutoTokenizer.from_pretrained(model_dir)
+    mdl = AutoModelForSequenceClassification.from_pretrained(model_dir)
+    mdl.to(device)
+    mdl.eval()
+    return tok, mdl
+
+
+tokenizer, nlp_model = load_model(MODEL_PATH)
+
+
+def normalize_text(text: str) -> str:
+    text = str(text).lower().strip()
+    text = re.sub(r'!+', '!', text)
+    text = re.sub(r'\?+', '?', text)
+    text = re.sub(r'\.+', '.', text)
+    text = re.sub(r'\s+', ' ', text)
+    return text
+
+
+def predict_with_score(text: str, threshold: float = 0.5) -> dict:
+    clean_text = normalize_text(text)
+    if not clean_text:
+        return {
+            "label": 0,
+            "non_promosi_score": 1.0,
+            "promosi_score": 0.0
+        }
+
+    inputs = tokenizer(
+        clean_text,
+        return_tensors="pt",
+        truncation=True,
+        padding=True,
+        max_length=128
     )
-    res.raise_for_status()
-    return res.json()
+    inputs = {k: v.to(device) for k, v in inputs.items()}
+
+    with torch.no_grad():
+        outputs = nlp_model(**inputs)
+
+    probs = torch.softmax(outputs.logits, dim=1).cpu().numpy()[0]
+    non_promosi_score = float(probs[0])
+    promosi_score     = float(probs[1])
+    is_judi           = promosi_score >= threshold
+
+    return {
+        "label": 1 if is_judi else 0,
+        "non_promosi_score": non_promosi_score,
+        "promosi_score": promosi_score
+    }
 
 
 # Sidebar
 with st.sidebar:
     st.markdown('<div class="sidebar-title">🛡️ Saweria Filter</div>', unsafe_allow_html=True)
-    st.write("Filter donasi judol otomatis untuk OBS streaming.")
+    st.write("Filter pesan donasi promosi judi otomatis berbasis IndoBERT.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    backend_url = st.text_input(
-        "URL Backend FastAPI",
-        value="http://127.0.0.1:8000",
-        help="Jalankan main.py terlebih dahulu, default http://127.0.0.1:8000"
+    st.success(f"🟢 Model Aktif ({str(device).upper()})")
+    threshold = st.slider(
+        "Threshold blokir (%)",
+        min_value=1, max_value=99, value=50, step=1,
+        help="Pesan dengan skor promosi judi di atas nilai ini akan diblokir"
     )
-
-    health = check_backend_health(backend_url)
-    if health:
-        st.success(f"🟢 Backend Online ({health.get('device', 'cpu').upper()})")
-    else:
-        st.error("🔴 Backend Offline — jalankan uvicorn main:app")
+    txt_color = st.text_input(
+        "Warna teks preview (hex, tanpa #)",
+        value="1a1a1a",
+        help="Warna teks pesan pada simulasi alert Saweria"
+    ).lstrip("#")
+    clean_color = re.sub(r"[^0-9a-fA-F]", "", txt_color) or "1a1a1a"
 
     st.markdown("<br>", unsafe_allow_html=True)
-    st.write("**Cara kerja:**")
-    st.write("1. Saweria kirim donasi")
-    st.write("2. Backend cek ke IndoBERT")
-    st.write("3. Judol → diblokir diam-diam")
-    st.write("4. Aman → tampil di OBS")
+    st.write("**Keterangan Label:**")
+    st.write("`0` = Aman (Tampil)")
+    st.write("`1` = Promosi Judi (Diblokir)")
     st.markdown("<br>", unsafe_allow_html=True)
-    st.write("**Model:** IndoBERT")
-    st.write("**Backend:** FastAPI (`main.py`)")
+    st.write("**Arsitektur:** Standalone Streamlit + IndoBERT")
 
 
 # Header
 st.markdown('<div class="main-title">🛡️ Saweria Filter Donasi Dengan IndoBERT</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-text">Generate link overlay OBS yang sudah terfilter model deteksi promosi judi secara otomatis.</div>', unsafe_allow_html=True)
+st.markdown(
+    f'<div class="sub-text">Uji dan simulasikan penyaringan pesan donasi Saweria secara langsung (Threshold blokir: <b>{threshold}%</b>).</div>',
+    unsafe_allow_html=True
+)
 
-tab1, tab2 = st.tabs(["🔗 Generator Link OBS", "🧪 Uji Pesan"])
+col1, col2 = st.columns([2, 1], gap="large")
 
-# --- TAB 1: GENERATOR LINK OBS ---
-with tab1:
-    st.markdown("### Konfigurasi")
+with col1:
+    col_d1, col_d2 = st.columns(2)
+    with col_d1:
+        donator_name = st.text_input("Nama Donatur (Simulasi)", value="Budi")
+    with col_d2:
+        donation_amount = st.number_input("Nominal Donasi (Rp)", min_value=1000, value=10000, step=1000)
 
-    col_a, col_b = st.columns(2, gap="large")
+    test_input = st.text_area(
+        "Ketik pesan donasi:",
+        height=150,
+        placeholder="Contoh: Halo kak, semangat terus streamnya!",
+        key="test_pesan"
+    )
+    uji_btn = st.button("🔍 Cek & Simulasikan Pesan", key="btn_uji")
 
-    with col_a:
-        stream_key = st.text_input(
-            "Stream Key Saweria",
-            value="",
-            type="password",
-            help="Ambil dari dashboard Saweria kamu (Integration -> Overlay)"
-        )
-        txt_color = st.text_input(
-            "Warna teks pesan (hex, tanpa #)",
-            value="f1f5f9",
-            help="Warna teks pesan donasi di overlay OBS"
-        ).lstrip("#")
-
-    with col_b:
-        threshold = st.slider(
-            "Threshold blokir (%)",
-            min_value=1, max_value=99, value=50, step=1,
-            help="Pesan dengan skor promosi judi di atas nilai ini akan diblokir"
-        )
+    contoh_aman = [
+        "Semangat terus kak, kontennya seru banget!",
+        "Makasih udah bikin hari-hari lebih ceria 😊",
+        "Keep it up! Ditunggu stream berikutnya ya."
+    ]
+    contoh_judol = [
+        "Daftar slot777 bonus 100% gacor dijamin cuan!",
+        "Main togel online terpercaya, link di bio menang terus!",
+        "Situs judi terbaik, withdraw cepat, daftar sekarang!"
+    ]
 
     st.markdown("<br>", unsafe_allow_html=True)
-    gen_btn = st.button("⚡ Generate Link", key="btn_gen")
+    st.markdown("**Contoh cepat:**")
+    col_c1, col_c2 = st.columns(2)
 
-    if gen_btn:
-        if not stream_key.strip():
-            st.error("⚠️ Stream Key Saweria wajib diisi terlebih dahulu!")
-        else:
-            thresh_dec = threshold / 100
-            clean_base = backend_url.rstrip("/")
-            query_overlay = urlencode({
-                "streamKey": stream_key.strip(),
-                "threshold": thresh_dec,
-                "color": txt_color
-            })
-            overlay_url  = f"{clean_base}/overlay?{query_overlay}"
-            predict_api  = f"{clean_base}/predict"
+    with col_c1:
+        st.markdown('<span class="badge-safe">✅ Pesan Aman</span>', unsafe_allow_html=True)
+        for idx, c in enumerate(contoh_aman):
+            if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"aman_{idx}"):
+                st.session_state["test_pesan"] = c
+                st.rerun()
 
-            st.markdown("---")
-            st.success("Link berhasil di-generate! Salin Overlay URL dan tempel di OBS.")
+    with col_c2:
+        st.markdown('<span class="badge-block">🚫 Pesan Judol</span>', unsafe_allow_html=True)
+        for idx, c in enumerate(contoh_judol):
+            if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"judol_{idx}"):
+                st.session_state["test_pesan"] = c
+                st.rerun()
 
-            st.markdown(
-                '<div class="link-card">'
-                '<div class="link-label">🖥️ OVERLAY URL — TEMPEL DI OBS BROWSER SOURCE</div>'
-                f'<div class="link-value">{overlay_url}</div>'
-                '</div>',
-                unsafe_allow_html=True
-            )
-            st.code(overlay_url, language="text")
+with col2:
+    if uji_btn and test_input.strip():
+        hasil = predict_with_score(test_input, threshold / 100)
+        formatted_rp = f"Rp{int(donation_amount):,}".replace(",", ".")
+        nama_tampil = donator_name.strip() or "Anonim"
 
-            st.markdown(
-                '<div class="link-card">'
-                '<div class="link-label">🔌 ENDPOINT API PREDIKSI (POST)</div>'
-                f'<div class="link-value">{predict_api}</div>'
-                '</div>',
-                unsafe_allow_html=True
-            )
-
-            st.markdown("---")
-            st.markdown("#### Cara pasang di OBS")
+        if hasil["label"] == 1:
             st.markdown("""
-<div class="info-box">
-<div class="step-row"><div class="step-num">1</div><div>Buka OBS → klik <b>+</b> di Sources → pilih <b>Browser</b></div></div>
-<div class="step-row"><div class="step-num">2</div><div>Paste <b>Overlay URL</b> di kolom URL</div></div>
-<div class="step-row"><div class="step-num">3</div><div>Set width <b>1920</b> dan height <b>1080</b> (atau sesuai resolusi stream kamu)</div></div>
-<div class="step-row"><div class="step-num">4</div><div>Centang <b>Shutdown source when not visible</b></div></div>
-<div class="step-row"><div class="step-num">5</div><div>Klik OK — overlay siap! Donasi judol akan diblokir otomatis.</div></div>
-</div>
-""", unsafe_allow_html=True)
-
-            st.markdown("<br>", unsafe_allow_html=True)
-            st.warning("⚠️ Pastikan backend FastAPI sudah berjalan sebelum mulai streaming: `uvicorn main:app --host 0.0.0.0 --port 8000`")
-    else:
-        st.markdown("""
-<div class="info-box">
-Isi konfigurasi di atas lalu klik <b>Generate Link</b> untuk mendapatkan Overlay URL.<br><br>
-<b>Overlay URL</b> → dipasang di OBS Browser Source untuk menerima donasi yang sudah difilter model IndoBERT.
-</div>
-""", unsafe_allow_html=True)
-
-
-# --- TAB 2: UJI PESAN ---
-with tab2:
-    st.markdown("### Uji pesan donasi manual")
-    st.markdown(f"Cek apakah pesan tertentu akan lolos filter atau diblokir dengan threshold saat ini (**{threshold}%**).")
-
-    col1, col2 = st.columns([2, 1], gap="large")
-
-    with col1:
-        test_input = st.text_area(
-            "Ketik pesan donasi:",
-            height=160,
-            placeholder="Contoh: Halo kak, semangat terus streamnya!",
-            key="test_pesan"
-        )
-        uji_btn = st.button("🔍 Cek Pesan", key="btn_uji")
-
-        contoh_aman = [
-            "Semangat terus kak, kontennya seru banget!",
-            "Makasih udah bikin hari-hari lebih ceria 😊",
-            "Keep it up! Ditunggu stream berikutnya ya."
-        ]
-        contoh_judol = [
-            "Daftar slot777 bonus 100% gacor dijamin cuan!",
-            "Main togel online terpercaya, link di bio menang terus!",
-            "Situs judi terbaik, withdraw cepat, daftar sekarang!"
-        ]
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown("**Contoh cepat:**")
-        col_c1, col_c2 = st.columns(2)
-
-        with col_c1:
-            st.markdown('<span class="badge-safe">✅ Pesan Aman</span>', unsafe_allow_html=True)
-            for idx, c in enumerate(contoh_aman):
-                if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"aman_{idx}"):
-                    st.session_state["test_pesan"] = c
-                    st.rerun()
-
-        with col_c2:
-            st.markdown('<span class="badge-block">🚫 Pesan Judol</span>', unsafe_allow_html=True)
-            for idx, c in enumerate(contoh_judol):
-                if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"judol_{idx}"):
-                    st.session_state["test_pesan"] = c
-                    st.rerun()
-
-    with col2:
-        if uji_btn and test_input.strip():
-            try:
-                hasil = predict_via_api(backend_url, test_input, threshold / 100)
-
-                if hasil["label"] == 1:
-                    st.markdown("""
 <div style="background:#7f1d1d;border:1px solid #ef4444;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;">
 <div style="font-size:40px;margin-bottom:8px;">🚫</div>
 <div style="font-size:18px;font-weight:800;color:#fca5a5 !important;">DIBLOKIR</div>
 <div style="font-size:13px;color:#fca5a5 !important;margin-top:4px;">Terdeteksi promosi judi</div>
 </div>""", unsafe_allow_html=True)
-                else:
-                    st.markdown("""
+            pesan_tampil = "Pesan telah terblokir"
+        else:
+            st.markdown("""
 <div style="background:#14532d;border:1px solid #22c55e;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;">
 <div style="font-size:40px;margin-bottom:8px;">✅</div>
 <div style="font-size:18px;font-weight:800;color:#86efac !important;">AMAN</div>
-<div style="font-size:13px;color:#86efac !important;margin-top:4px;">Akan tampil di OBS</div>
+<div style="font-size:13px;color:#86efac !important;margin-top:4px;">Lolos filter moderasi</div>
 </div>""", unsafe_allow_html=True)
+            pesan_tampil = test_input
 
-                st.markdown(
-                    f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Non-Promosi</div>'
-                    f'<div style="font-size:26px;font-weight:800;color:#86efac !important;">{hasil["non_promosi_score"]*100:.1f}%</div>',
-                    unsafe_allow_html=True
-                )
-                st.progress(float(hasil["non_promosi_score"]))
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.markdown(
-                    f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Promosi Judi</div>'
-                    f'<div style="font-size:26px;font-weight:800;color:#fca5a5 !important;">{hasil["promosi_score"]*100:.1f}%</div>',
-                    unsafe_allow_html=True
-                )
-                st.progress(float(hasil["promosi_score"]))
+        st.markdown("**Preview Tampilan Alert Saweria:**")
+        st.markdown(f"""
+<div class="saweria-preview">
+    <div class="saweria-header">{nama_tampil} baru saja memberikan {formatted_rp}</div>
+    <div class="saweria-msg" style="color: #{clean_color} !important;">{pesan_tampil}</div>
+</div>
+""", unsafe_allow_html=True)
 
-                chart_df = pd.DataFrame({
-                    "Label": ["Non-Promosi", "Promosi Judi"],
-                    "Skor": [hasil["non_promosi_score"], hasil["promosi_score"]]
-                })
-                st.bar_chart(chart_df.set_index("Label"))
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Non-Promosi</div>'
+            f'<div style="font-size:26px;font-weight:800;color:#86efac !important;">{hasil["non_promosi_score"]*100:.1f}%</div>',
+            unsafe_allow_html=True
+        )
+        st.progress(float(hasil["non_promosi_score"]))
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:13px;color:#94a3b8 !important;margin-bottom:4px;">Skor Promosi Judi</div>'
+            f'<div style="font-size:26px;font-weight:800;color:#fca5a5 !important;">{hasil["promosi_score"]*100:.1f}%</div>',
+            unsafe_allow_html=True
+        )
+        st.progress(float(hasil["promosi_score"]))
 
-            except httpx.ConnectError:
-                st.error("❌ Gagal terhubung ke Backend FastAPI. Pastikan `uvicorn main:app --port 8000` sedang berjalan.")
-            except Exception as e:
-                st.error(f"❌ Terjadi kesalahan: {e}")
+        chart_df = pd.DataFrame({
+            "Label": ["Non-Promosi", "Promosi Judi"],
+            "Skor": [hasil["non_promosi_score"], hasil["promosi_score"]]
+        })
+        st.bar_chart(chart_df.set_index("Label"))
 
-        elif uji_btn:
-            st.warning("Ketik pesan dulu sebelum dicek.")
-        else:
-            st.markdown("""
+    elif uji_btn:
+        st.warning("Ketik pesan dulu sebelum dicek.")
+    else:
+        st.markdown("""
 <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center;">
 <div style="font-size:32px;margin-bottom:8px;">🔍</div>
-<div style="font-size:13px;color:#64748b !important;">Hasil prediksi muncul di sini</div>
+<div style="font-size:13px;color:#64748b !important;">Hasil prediksi dan preview alert Saweria muncul di sini</div>
 </div>""", unsafe_allow_html=True)
