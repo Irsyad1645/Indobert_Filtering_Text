@@ -1,30 +1,28 @@
 # IndoBERT Filtering Text — Filter Donasi Saweria
 
-Sistem moderasi pesan donasi otomatis berbasis IndoBERT-Large (indobenchmark/indobert-large-p1) untuk mendeteksi dan memblokir spam atau promosi judi online secara otomatis dengan simulasi tampilan alert Saweria.
+Sistem moderasi pesan donasi otomatis berbasis IndoBERT-Large (indobenchmark/indobert-large-p1) untuk mendeteksi dan memblokir spam atau promosi judi online (judol) secara otomatis dengan antarmuka simulasi Streamlit maupun integrasi real-time OBS Browser Source.
 
- # 📌 Fitur Utama
+# 📌 Fitur Utama
 
 Deteksi Kontekstual Berbasis IndoBERT-Large: Mampu mengenali pola kalimat promosi judi online, termasuk trik penyamaran kata menggunakan karakter Unicode/matematika (contoh: 𝗕𝗔𝗥𝗗𝗜𝟰𝗗, ＰＵＬＡ𝙪777) dan emoji.
 
-Terintegrasi Langsung dengan Hugging Face Hub: Bobot model dimuat otomatis dari repositori Svenxyy/Indobert-judol-filter, sehingga aplikasi dapat dijalankan secara lokal maupun di-deploy ke Streamlit Community Cloud tanpa perlu menyimpan file model berukuran besar ($\approx 1.3\text{ GB}$) di GitHub.
+Terintegrasi Langsung dengan Hugging Face Hub: Bobot model dimuat otomatis dari repositori Svenxyy/Indobert-judol-filter, sehingga proyek dapat dijalankan tanpa perlu menyimpan file model berukuran besar ($\approx 1.3\text{ GB}$) di GitHub.
 
-Simulasi & Preview Alert Saweria: Menguji pesan donasi dengan pengaturan nama donatur, nominal donasi, warna teks, serta threshold sensitivitas blokir beserta grafik skor probabilitas (Non-Promosi vs Promosi Judi).
+Simulasi & Preview Alert Saweria (Streamlit): Menguji pesan donasi secara interaktif dengan pengaturan nama donatur, nominal donasi, warna teks, serta threshold sensitivitas blokir beserta grafik skor probabilitas (Non-Promosi vs Promosi Judi).
 
-Arsitektur Ringan (Standalone Streamlit): Seluruh pemrosesan berjalan langsung di dalam app_saweria.py menggunakan @st.cache_resource tanpa memerlukan backend server terpisah.
+Dukungan Overlay OBS Real-Time (Opsional via Backend FastAPI): Menyediakan endpoint /overlay yang terhubung langsung ke WebSocket Saweria untuk menyaring tampilan alert donasi secara live di OBS Studio.
 
- # 📊 Sumber Dataset
+# 📊 Sumber Dataset
 
-Dataset yang digunakan dalam pelatihan (fine-tuning) model diperoleh dari repositori publik Kaggle:
+Dataset yang digunakan dalam proses pelatihan (fine-tuning) model diperoleh dari repositori publik Kaggle:
 
 Nama Dataset: Dataset Komentar Judi Online di YouTube
 
-Penulis (Author): kyyyy8
+Penulis (Author): kyyyy8 (Muhammad Yusuf Tri Daryanto)
 
 Tautan Kaggle: kaggle.com/datasets/kyyyy8/dataset-komentar-judi-online-di-youtube
 
-Deskripsi & Struktur Label:
-
-Berisi kumpulan teks komentar berbahasa Indonesia yang telah dilabeli secara biner untuk mendeteksi promosi judi online:
+Struktur Label:
 
 0 — Non-Promosi / Aman (komentar atau pesan normal)
 
@@ -34,7 +32,9 @@ Berisi kumpulan teks komentar berbahasa Indonesia yang telah dilabeli secara bin
 
 Indobert_Filtering_Text/
 │
-├── app_saweria.py                   # Aplikasi utama Streamlit (Inferensi IndoBERT & Simulasi Saweria)
+├── app_saweria.py                   # Aplikasi utama Streamlit (Demo & Simulasi Saweria)
+├── backend/
+│   └── main.py                      # Server FastAPI & Overlay OBS WebSocket (Opsional untuk Live Stream)
 ├── Filtering_Text_INDOBERT.ipynb    # Notebook Training & Evaluasi Model (Framework CRISP-DM)
 ├── requirements.txt                 # Daftar dependensi Python
 ├── .gitignore                       # Mengabaikan file sementara & environment Python
@@ -55,10 +55,14 @@ cd Indobert_Filtering_Text
 
 python -m venv venv
 
+
 Windows:
-venv\Scripts\activate
+
+.\venv\Scripts\activate
+
 
 Linux / macOS:
+
 source venv/bin/activate
 
 
@@ -75,59 +79,63 @@ accelerate>=0.26.0
 numpy>=1.24.0
 pandas>=2.0.0
 streamlit>=1.32.0
+fastapi>=0.110.0
+uvicorn>=0.29.0
 
 
-4. Jalankan Aplikasi Streamlit
+4. Jalankan Aplikasi
+
+Opsi A — Aplikasi Simulasi Web (Streamlit)
 
 streamlit run app_saweria.py
 
 
-Aplikasi akan otomatis mengunduh model dari Hugging Face pada saat pertama kali dijalankan dan dapat diakses melalui browser di http://localhost:8501.
+Aplikasi akan otomatis memuat model dari Hugging Face Hub dan dapat diakses di browser melalui http://localhost:8501.
+
+Opsi B — Overlay Live Stream OBS (Backend FastAPI + WebSocket Saweria)
+
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+
+
+Tambahkan Browser Source baru di OBS Studio dan masukkan URL berikut (ganti STREAM_KEY_ANDA dengan Stream Key Saweria Anda):
+
+http://localhost:8000/overlay?streamKey=STREAM_KEY_ANDA&threshold=0.5&color=1a1a1a
+
 
 # ☁️ Tutorial Deployment di Streamlit Community Cloud
 
-Jika Anda ingin menjalankan aplikasi ini secara online tanpa membebani perangkat lokal, ikuti langkah-langkah deployment berikut:
+Untuk menjalankan aplikasi demo Streamlit (app_saweria.py) secara publik tanpa membebani perangkat lokal:
 
-Siapkan Repositori GitHub:
+Siapkan Repositori GitHub: Pastikan repositori Anda memuat file app_saweria.py dan requirements.txt di direktori utama (root).
 
-Pastikan Anda sudah melakukan fork atau mengunggah repositori proyek ini ke akun GitHub Anda, lengkap dengan file app_saweria.py dan requirements.txt di direktori utama (root).
+Masuk ke Streamlit Community Cloud: Buka share.streamlit.io dan login menggunakan akun GitHub Anda.
 
-Masuk ke Streamlit Community Cloud:
-
-Buka share.streamlit.io dan login menggunakan akun GitHub Anda.
-
-Buat Aplikasi Baru:
-
-Klik tombol New app di pojok kanan atas dasbor.
+Buat Aplikasi Baru: Klik tombol New app di pojok kanan atas dasbor.
 
 Konfigurasi Pengaturan Deployment:
 
-Repository: Pilih repositori proyek Anda (contoh: Irsyad1645/Indobert_Filtering_Text).
+Repository: Pilih Irsyad1645/Indobert_Filtering_Text
 
-Branch: Pilih main.
+Branch: Pilih main
 
-Main file path: Ketikkan app_saweria.py.
+Main file path: Ketikkan app_saweria.py
 
 (Opsional) App URL: Sesuaikan nama subdomain aplikasi Anda jika diinginkan.
 
-Proses Build & Jalankan:
-
-Klik tombol Deploy!.
-
-Tunggu beberapa menit hingga Streamlit selesai menginstal dependensi dari requirements.txt dan mengunduh bobot model dari Hugging Face (Svenxyy/Indobert-judol-filter). Setelah selesai, aplikasi web siap digunakan secara publik.
+Proses Build & Jalankan: Klik tombol Deploy! dan tunggu beberapa menit hingga proses instalasi dependensi dari requirements.txt serta pengunduhan bobot model dari Hugging Face (Svenxyy/Indobert-judol-filter) selesai.
 
 # 🔄 Metodologi Pengembangan (CRISP-DM)
 
 Proses pelatihan model pada Filtering_Text_INDOBERT.ipynb mengikuti standar CRISP-DM:
 
-Business Understanding: Klasifikasi biner pesan donasi (0: Non-Promosi / Aman, 1: Promosi Judi Online).
+Business Understanding: Mendefinisikan klasifikasi biner pesan donasi (0: Non-Promosi / Aman, 1: Promosi Judi Online).
 
 Data Understanding: Eksplorasi dataset dari Kaggle (kyyyy8/dataset-komentar-judi-online-di-youtube), identifikasi missing values, duplikasi, serta pola penyamaran teks Unicode.
 
-Data Preparation: Pembersihan data, normalisasi tanda baca & huruf kecil (normalize_text), stratified split 80:20, dan tokenisasi max_length=128.
+Data Preparation: Pembersihan data, normalisasi tanda baca & huruf kecil (normalize_text), stratified split 80:20, dan tokenisasi dengan max_length=128.
 
-Modeling: Fine-tuning indobenchmark/indobert-large-p1 selama 3 epoch (learning_rate=2e-5, batch_size=8).
+Modeling: Fine-tuning arsitektur indobenchmark/indobert-large-p1 selama 3 epoch (learning_rate=2e-5, batch_size=8).
 
-Evaluation: Pengujian menggunakan Classification Report, Confusion Matrix, serta pengecekan selisih akurasi train-test (overfitting gap $< 0.05$).
+Evaluation: Pengujian performa menggunakan Classification Report (Precision, Recall, F1-Score), Confusion Matrix, serta pengecekan selisih akurasi train-test (overfitting gap $< 0.05$).
 
-Deployment: Unggah bobot model ke Hugging Face Hub (Svenxyy/Indobert-judol-filter) dan integrasi ke antarmuka Streamlit (app_saweria.py).
+Deployment: Publikasi bobot model ke Hugging Face Hub (Svenxyy/Indobert-judol-filter) dan integrasi ke antarmuka Streamlit (app_saweria.py) serta endpoint overlay OBS (backend/main.py).
