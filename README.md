@@ -39,7 +39,6 @@ Indobert_Filtering_Text/
 │   └── main.py                      # Server FastAPI & Overlay OBS WebSocket untuk Live Stream
 ├── Filtering_Text_INDOBERT.ipynb    # Notebook Training & Evaluasi Model (Framework CRISP-DM)
 ├── requirements.txt                 # Daftar dependensi Python
-├── .gitignore                       # Mengabaikan file sementara & environment Python
 └── README.md                        # Dokumentasi proyek
 ```
 
