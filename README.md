@@ -4,13 +4,13 @@ Sistem moderasi pesan donasi otomatis berbasis IndoBERT-Large (indobenchmark/ind
 
 # 📌 Fitur Utama
 
-Deteksi Kontekstual Berbasis IndoBERT-Large: Mampu mengenali pola kalimat promosi judi online, termasuk trik penyamaran kata menggunakan karakter Unicode/matematika (contoh: 𝗕𝗔𝗥𝗗𝗜𝟰𝗗, ＰＵＬＡ𝙪777) dan emoji.
+- Deteksi Kontekstual Berbasis IndoBERT-Large: Mampu mengenali pola kalimat promosi judi online, termasuk trik penyamaran kata menggunakan karakter Unicode/matematika (contoh: 𝗕𝗔𝗥𝗗𝗜𝟰𝗗, ＰＵＬＡ𝙪777) dan emoji.
 
-Terintegrasi Langsung dengan Hugging Face Hub: Bobot model dimuat otomatis dari repositori Svenxyy/Indobert-judol-filter, sehingga proyek dapat dijalankan tanpa perlu menyimpan file model berukuran besar ($\approx 1.3\text{ GB}$) di GitHub.
+- Terintegrasi Langsung dengan Hugging Face Hub: Bobot model dimuat otomatis dari repositori Svenxyy/Indobert-judol-filter, sehingga proyek dapat dijalankan tanpa perlu menyimpan file model berukuran besar ($\approx 1.3\text{ GB}$) di GitHub.
 
-Simulasi & Preview Alert Saweria (Streamlit): Menguji pesan donasi secara interaktif dengan pengaturan nama donatur, nominal donasi, warna teks, serta threshold sensitivitas blokir beserta grafik skor probabilitas (Non-Promosi vs Promosi Judi).
+- Simulasi & Preview Alert Saweria (Streamlit): Menguji pesan donasi secara interaktif dengan pengaturan nama donatur, nominal donasi, warna teks, serta threshold sensitivitas blokir beserta grafik skor probabilitas (Non-Promosi vs Promosi Judi).
 
-Dukungan Overlay OBS Real-Time (Opsional via Backend FastAPI): Menyediakan endpoint /overlay yang terhubung langsung ke WebSocket Saweria untuk menyaring tampilan alert donasi secara live di OBS Studio.
+- Dukungan Overlay OBS Real-Time (Opsional via Backend FastAPI): Menyediakan endpoint /overlay yang terhubung langsung ke WebSocket Saweria untuk menyaring tampilan alert donasi secara live di OBS Studio.
 
 # 📊 Sumber Dataset
 
