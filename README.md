@@ -103,8 +103,7 @@ http://localhost:8000/overlay?streamKey=STREAM_KEY_ANDA&threshold=0.5&color=1a1a
 
 
 # ☁️ Tutorial Deployment di Streamlit Community Cloud
-
-Untuk menjalankan aplikasi demo Streamlit (app_saweria.py) secara publik tanpa membebani perangkat lokal:
+Untuk menjalankan antarmuka demo Streamlit (app_saweria.py) secara publik tanpa membebani perangkat lokal:
 
 Siapkan Repositori GitHub: Pastikan repositori Anda memuat file app_saweria.py dan requirements.txt di direktori utama (root).
 
@@ -139,3 +138,41 @@ Modeling: Fine-tuning arsitektur indobenchmark/indobert-large-p1 selama 3 epoch 
 Evaluation: Pengujian performa menggunakan Classification Report (Precision, Recall, F1-Score), Confusion Matrix, serta pengecekan selisih akurasi train-test (overfitting gap $< 0.05$).
 
 Deployment: Publikasi bobot model ke Hugging Face Hub (Svenxyy/Indobert-judol-filter) dan integrasi ke antarmuka Streamlit (app_saweria.py) serta endpoint overlay OBS (backend/main.py).
+
+## 🎮 Cara Penggunaan di Streamlit hingga Memasang Link ke Browser OBS
+
+Aplikasi `app_saweria.py` memiliki **2 Tab utama** untuk mengatur integrasi OBS maupun melakukan simulasi pesan secara manual:
+
+### 🔗 Ambil Link Saweria & Pasang ke Browser Source OBS
+
+- **Pastikan Backend Lokal Berjalan:
+  Jalankan perintah berikut di terminal PC Anda sebelum memulai *live stream* (tunggu hingga muncul keterangan `Uvicorn running on http://0.0.0.0:8000`):
+  ```bash
+  python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+Salin URL Overlay / Stream Key dari Saweria:
+
+Login ke akun Saweria Anda → buka menu Overlay → pilih Alert.
+
+Salin URL Overlay (misal https://saweria.co/overlays/alert?streamKey=...) atau ambil kode streamKey-nya saja.
+
+Generate URL Filter di Streamlit:
+
+Buka aplikasi Streamlit (http://localhost:8501), lalu masuk ke Tab 1 (🔗 1. Link Saweria & Status Model).
+
+Atur Threshold blokir (%) dan Warna teks pesan (hex) di panel sidebar sebelah kiri sesuai keinginan.
+
+Tempelkan URL Overlay Saweria atau Stream Key ke kolom input, dan pastikan alamat backend terisi http://localhost:8000.
+
+Salin URL Browser Source OBS yang otomatis muncul di layar (format: http://localhost:8000/overlay?streamKey=...&threshold=0.5&color=1a1a1a).
+
+Masukkan Link ke Browser Source di OBS Studio:
+
+Buka OBS Studio → lihat panel Sources di bagian bawah → klik ikon + → pilih Browser.
+
+Beri nama sumber baru dan klik OK.
+
+Pada kolom Properties, tempelkan URL hasil generate dari Streamlit ke kolom URL.
+
+Atur Width dan Height yang dinginkan
+
+(Opsional) Klik tombol Test Alert di dasbor Saweria untuk memastikan kotak notifikasi muncul di layar OBS dengan latar transparan dan pesan promosi judi otomatis terblokir menjadi "Pesan telah terblokir".
