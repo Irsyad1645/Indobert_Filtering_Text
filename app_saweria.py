@@ -310,7 +310,7 @@ with tab2:
 
         contoh_aman = [
             "Semangat terus kak, kontennya seru banget!",
-            "Makasih udah bikin hari-hari lebih ceria 😊",
+            "Makasih udah bikin hari-hari lebih ceria ",
             "Keep it up! Ditunggu stream berikutnya ya."
         ]
         contoh_judol = [
