@@ -103,7 +103,11 @@ h1,h2,h3,h4,h5,h6,p,label,div,span{ color: #e2e8f0 !important; }
 if "test_pesan" not in st.session_state:
     st.session_state["test_pesan"] = ""
 
-# Deteksi otomatis sumber model (prioritas folder lokal jika ada, fallback ke Hugging Face Hub)
+
+def set_contoh_pesan(teks: str):
+    st.session_state["test_pesan"] = teks
+
+
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR  = os.path.dirname(CURRENT_DIR)
 HF_MODEL_ID = "Svenxyy/Indobert-judol-filter"
@@ -146,7 +150,6 @@ def normalize_text(text: str) -> str:
 
 
 def extract_stream_key(raw_input: str) -> str:
-    """Mendukung input berupa URL overlay Saweria penuh maupun langsung Stream Key-nya."""
     val = raw_input.strip()
     if not val:
         return ""
@@ -190,7 +193,6 @@ def predict_with_score(text: str, threshold: float = 0.5) -> dict:
     }
 
 
-# Sidebar (Pengaturan Global untuk Tab 1 & Tab 2)
 with st.sidebar:
     st.markdown('<div class="sidebar-title">🛡️ Saweria Filter</div>', unsafe_allow_html=True)
     st.write("Filter pesan donasi promosi judi otomatis berbasis IndoBERT.")
@@ -217,7 +219,6 @@ with st.sidebar:
     st.write(f"**Sumber Model:** {SOURCE_LABEL}")
 
 
-# Header
 st.markdown('<div class="main-title">🛡️ Saweria Filter Donasi Dengan IndoBERT</div>', unsafe_allow_html=True)
 st.markdown(
     f'<div class="sub-text">Konfigurasi link overlay Saweria untuk OBS & uji penyaringan pesan donasi secara manual (Threshold blokir: <b>{threshold}%</b>).</div>',
@@ -229,9 +230,6 @@ tab1, tab2 = st.tabs([
     "🧪 2. Uji Pesan Manual"
 ])
 
-# ==========================================
-# TAB 1: AMBIL LINK SAWERIA & MUAT MODEL
-# ==========================================
 with tab1:
     col_t1_left, col_t1_right = st.columns([3, 2], gap="large")
 
@@ -265,10 +263,10 @@ with tab1:
 
             st.markdown("""
             **Langkah Pemasangan di OBS Studio:**
-            1. Jalankan backend lokal di terminal: `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000`
-            2. Buka **OBS Studio** $\\rightarrow$ bagian **Sources** $\\rightarrow$ klik **+** $\\rightarrow$ pilih **Browser**.
-            3. Tempelkan URL di atas ke kolom **URL**, lalu klik **OK**.
-            4. Uji masuknya donasi menggunakan tombol **Test Alert** di dashboard Saweria Anda.
+            - Jalankan backend lokal di terminal: `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000`
+            - Buka **OBS Studio** → bagian **Sources** → klik **+** → pilih **Browser**.
+            - Tempelkan URL di atas ke kolom **URL**, lalu klik **OK**.
+            - Uji masuknya donasi menggunakan tombol **Test Alert** di dashboard Saweria Anda.
             """)
         else:
             st.info("Masukkan URL Overlay Saweria atau Stream Key di atas untuk menghasilkan link Browser Source OBS.")
@@ -292,9 +290,6 @@ with tab1:
             st.cache_resource.clear()
             st.rerun()
 
-# ==========================================
-# TAB 2: UJI & SIMULASI PESAN MANUAL
-# ==========================================
 with tab2:
     col1, col2 = st.columns([2, 1], gap="large")
 
@@ -331,16 +326,22 @@ with tab2:
         with col_c1:
             st.markdown('<span class="badge-safe">✅ Pesan Aman</span>', unsafe_allow_html=True)
             for idx, c in enumerate(contoh_aman):
-                if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"aman_{idx}"):
-                    st.session_state["test_pesan"] = c
-                    st.rerun()
+                st.button(
+                    f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"',
+                    key=f"aman_{idx}",
+                    on_click=set_contoh_pesan,
+                    args=(c,)
+                )
 
         with col_c2:
             st.markdown('<span class="badge-block">🚫 Pesan Judol</span>', unsafe_allow_html=True)
             for idx, c in enumerate(contoh_judol):
-                if st.button(f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"', key=f"judol_{idx}"):
-                    st.session_state["test_pesan"] = c
-                    st.rerun()
+                st.button(
+                    f'"{c[:38]}..."' if len(c) > 38 else f'"{c}"',
+                    key=f"judol_{idx}",
+                    on_click=set_contoh_pesan,
+                    args=(c,)
+                )
 
     with col2:
         if uji_btn and test_input.strip():
