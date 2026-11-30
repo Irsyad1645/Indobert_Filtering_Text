@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 import urllib.parse
 import torch
 import numpy as np
@@ -141,11 +142,10 @@ tokenizer, nlp_model = load_model(MODEL_SOURCE)
 
 
 def normalize_text(text: str) -> str:
-    text = str(text).lower().strip()
-    text = re.sub(r'!+', '!', text)
-    text = re.sub(r'\?+', '?', text)
-    text = re.sub(r'\.+', '.', text)
-    text = re.sub(r'\s+', ' ', text)
+    text = unicodedata.normalize("NFKC", str(text)).lower().strip()
+    text = re.sub(r'([a-z])\1{2,}', r'\1', text)
+    text = re.sub(r'[!?.,]+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
     return text
 
 
@@ -263,10 +263,10 @@ with tab1:
 
             st.markdown("""
             **Langkah Pemasangan di OBS Studio:**
-            - Jalankan backend lokal di terminal: `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000`
-            - Buka **OBS Studio** → bagian **Sources** → klik **+** → pilih **Browser**.
-            - Tempelkan URL di atas ke kolom **URL**, lalu klik **OK**.
-            - Uji masuknya donasi menggunakan tombol **Test Alert** di dashboard Saweria Anda.
+- Jalankan backend lokal di terminal: `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000`
+- Buka **OBS Studio** → bagian **Sources** → klik **+** → pilih **Browser**.
+- Tempelkan URL di atas ke kolom **URL**, lalu klik **OK**.
+- Uji masuknya donasi menggunakan tombol **Test Alert** di dashboard Saweria Anda.
             """)
         else:
             st.info("Masukkan URL Overlay Saweria atau Stream Key di atas untuk menghasilkan link Browser Source OBS.")
