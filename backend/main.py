@@ -1,5 +1,6 @@
 import re
 import json
+import unicodedata
 import torch
 import numpy as np
 from fastapi import FastAPI, Request
@@ -26,16 +27,21 @@ model_nlp.eval()
 
 
 def normalize(text: str) -> str:
-    text = str(text).lower().strip()
-    text = re.sub(r'!+', '!', text)
-    text = re.sub(r'\?+', '?', text)
-    text = re.sub(r'\.+', '.', text)
-    text = re.sub(r'\s+', ' ', text)
+    text = unicodedata.normalize("NFKC", str(text)).lower().strip()
+    text = re.sub(r'([a-z])\1{2,}', r'\1', text)
+    text = re.sub(r'[!?.,]+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
     return text
 
 
 def run_model(text: str) -> dict:
     clean_text = normalize(text)
+    if not clean_text:
+        return {
+            "label": 0,
+            "non_promosi_score": 1.0,
+            "promosi_score": 0.0,
+        }
     inputs = tokenizer(clean_text, return_tensors="pt", truncation=True, padding=True, max_length=128)
     inputs = {k: v.to(device) for k, v in inputs.items()}
     with torch.no_grad():
